@@ -54,7 +54,7 @@ export default function SettingsScreen() {
   const textColor = useThemeColor({}, "text");
   const surfaceColor = useThemeColor({}, "surface");
   const accentColor = useAccentColor();
-  const appVersion = Constants.expoConfig?.version ?? "2.4.0";
+  const appVersion = Constants.expoConfig?.version ?? "3.0.0";
 
   const handleUpdateThemeMode = (mode: "light" | "dark" | "system") => {
     dispatch(setThemeMode(mode));
