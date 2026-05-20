@@ -6,7 +6,6 @@ import { DownloadService } from "../../../services/api/downloadService";
 import { RootState } from "../store";
 import { showBanner } from "../ui/uiSlice";
 
-
 const HOME_FEED_TTL_MS = 5 * 60 * 1000;
 
 type RequestStatus = "idle" | "loading" | "succeeded" | "failed";
@@ -51,24 +50,18 @@ export const fetchLikedSongs = createAsyncThunk<
 });
 
 export const toggleLikeSongAction = createAsyncThunk<
-  Track,
+  { track: Track; isLiked: boolean },
   Track,
   { rejectValue: string; state: RootState }
 >("library/toggleLikeSong", async (track, { rejectWithValue, getState, dispatch }) => {
   try {
-    await LibraryService.toggleLike(track.id);
+    const isNowLiked = await LibraryService.toggleLike(track);
 
-    // Refresh all collections to stay in sync
     dispatch(fetchLikedSongs());
-    dispatch(fetchPlaylists());
 
-    // Auto-download logic
-    const state = getState();
-    const isNowLiked = !state.library.likedSongs.some((t) => t.id === track.id);
-    
     if (isNowLiked) {
       dispatch(showBanner({ message: `"${track.name}" added to Favorites ❤️`, type: "success" }));
-      // If auto-download is on
+      const state = getState();
       if (state.downloads.autoDownloadEnabled) {
         DownloadService.downloadTrack(track).catch((e) => {
           console.warn("Auto-download failed", e);
@@ -78,7 +71,7 @@ export const toggleLikeSongAction = createAsyncThunk<
       dispatch(showBanner({ message: `"${track.name}" removed from Favorites`, type: "warning" }));
     }
 
-    return track;
+    return { track, isLiked: isNowLiked };
   } catch (e: any) {
     return rejectWithValue(e.message);
   }
@@ -115,9 +108,7 @@ export const deletePlaylistAction = createAsyncThunk<
 >("library/deletePlaylist", async (playlistId, { rejectWithValue, dispatch }) => {
   try {
     await LibraryService.deletePlaylist(playlistId);
-    // Refresh library to ensure sync
     dispatch(fetchPlaylists());
-    dispatch(fetchLikedSongs());
     return playlistId;
   } catch (e: any) {
     return rejectWithValue(e.message);
@@ -132,13 +123,10 @@ export const addTrackToPlaylistAction = createAsyncThunk<
   "library/addTrackToPlaylist",
   async ({ playlistId, track }, { rejectWithValue, dispatch, getState }) => {
     try {
-      await LibraryService.addTrackToPlaylist(playlistId, track.id);
+      await LibraryService.addTrackToPlaylist(playlistId, track);
 
-      // Refresh all collections
       dispatch(fetchPlaylists());
-      dispatch(fetchLikedSongs());
 
-      // Auto-download logic when adding to playlist
       const state = getState();
       if (state.downloads.autoDownloadEnabled) {
         DownloadService.downloadTrack(track).catch((e) => {
@@ -161,9 +149,7 @@ export const removeTrackFromPlaylistAction = createAsyncThunk(
   ) => {
     try {
       await LibraryService.removeTrackFromPlaylist(playlistId, trackId);
-      // Refresh to ensure full sync
       dispatch(fetchPlaylists());
-      dispatch(fetchLikedSongs());
       return { playlistId, trackId };
     } catch (e: any) {
       return rejectWithValue(e.message);

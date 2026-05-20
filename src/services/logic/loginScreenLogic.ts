@@ -9,14 +9,8 @@ import {
 import { validateEmail, validatePassword } from "../../utils/validation";
 import { AuthService } from "../api/authService";
 import { AppDispatch } from "../../redux/store/store";
-import { clearAuthTokens, saveAuthTokens } from "../auth/session";
+import { setLoggedIn } from "../auth/session";
 import { showAppBanner } from "../../components/OfflineBanner";
-
-/**
- * Professional Junior Logic Note:
- * Added 'useCallback' for the login handler. 
- * This keeps the UI snappy during text input changes! 
- */
 
 export function useLoginScreenLogic() {
   const dispatch = useDispatch<AppDispatch>();
@@ -45,15 +39,11 @@ export function useLoginScreenLogic() {
       }
 
       dispatch(loginStart());
-      await clearAuthTokens();
-      const data = await AuthService.login({ email, password });
-      const { access, refresh } = data;
-      await saveAuthTokens({ access, refresh });
+      await AuthService.login({ email, password });
+      await setLoggedIn(true);
       await dispatch(fetchProfile()).unwrap();
     } catch (error: any) {
-      const errorMessage =
-        error.response?.data?.detail ||
-        "Login failed. Please check your credentials.";
+      const errorMessage = error.message || "Login failed. Please check your credentials.";
       dispatch(loginFailure(errorMessage));
       showAppBanner(errorMessage, "error");
     } finally {

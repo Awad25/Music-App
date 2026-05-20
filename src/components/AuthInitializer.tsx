@@ -15,7 +15,7 @@ import {
   updateDerivedDarkMode,
 } from '../redux/store/theme/themeSlice';
 import { Appearance } from 'react-native';
-import { getAccessToken } from '../services/auth/session';
+import { isLoggedIn } from '../services/auth/session';
 import { loadThemePreferences } from '../services/storage/themePreferences';
 import { loadUIPreferences } from '../services/storage/uiPreferences';
 import { setShowLyrics } from '../redux/store/ui/uiSlice';
@@ -41,7 +41,6 @@ export const AuthInitializer: React.FC<AuthInitializerProps> = ({ children }) =>
           dispatch(setThemeMode(savedMode));
 
           if (savedMode === 'system') {
-            // Derive isDarkMode from OS; never let setDarkMode override themeMode
             dispatch(updateDerivedDarkMode(Appearance.getColorScheme() === 'dark'));
           } else {
             dispatch(setDarkMode(savedMode === 'dark'));
@@ -66,7 +65,6 @@ export const AuthInitializer: React.FC<AuthInitializerProps> = ({ children }) =>
         const firstLaunch = await AsyncStorage.getItem('@is_first_launch');
         if (!isCancelled) dispatch(setFirstLaunch(firstLaunch === null));
 
-        // Hydrate user from storage for immediate access
         const savedUser = await AsyncStorage.getItem('current_user');
         if (savedUser && !isCancelled) {
           try {
@@ -76,18 +74,13 @@ export const AuthInitializer: React.FC<AuthInitializerProps> = ({ children }) =>
           }
         }
 
-        const token = await getAccessToken();
-        if (token && !isCancelled) {
-          // Background refresh, don't block the app if we already hydrated
+        const loggedIn = await isLoggedIn();
+        if (loggedIn && !isCancelled) {
           dispatch(fetchProfile());
         }
         if (!isCancelled) setAuthReady(true);
       } catch (error: any) {
         if (!isCancelled) {
-          // Only show session expired if it's a definitive auth failure
-          if (error.response && [400, 401].includes(error.response.status)) {
-            showAppBanner('Session expired. Please log in again.', 'warning');
-          }
           setAuthReady(true);
         }
       } finally {

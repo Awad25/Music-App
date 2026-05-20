@@ -28,6 +28,7 @@ export default function ProfileScreen() {
 
   const handleLogout = async () => {
     await dispatch(logoutAction());
+    navigate("Login");
   };
 
   return (

@@ -1,41 +1,22 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export const ACCESS_TOKEN_KEY = "access_token";
-export const REFRESH_TOKEN_KEY = "refresh_token";
+export const IS_LOGGED_IN_KEY = "@is_logged_in";
 
 type UnauthorizedHandler = () => void | Promise<void>;
 
 let unauthorizedHandler: UnauthorizedHandler | null = null;
 
-export async function getAccessToken() {
-  return AsyncStorage.getItem(ACCESS_TOKEN_KEY);
+export async function isLoggedIn(): Promise<boolean> {
+  const value = await AsyncStorage.getItem(IS_LOGGED_IN_KEY);
+  return value === "true";
 }
 
-export async function getRefreshToken() {
-  return AsyncStorage.getItem(REFRESH_TOKEN_KEY);
+export async function setLoggedIn(loggedIn: boolean): Promise<void> {
+  await AsyncStorage.setItem(IS_LOGGED_IN_KEY, loggedIn ? "true" : "false");
 }
 
-export async function saveAuthTokens(tokens: {
-  access?: string | null;
-  refresh?: string | null;
-}) {
-  const entries: [string, string][] = [];
-
-  if (tokens.access) {
-    entries.push([ACCESS_TOKEN_KEY, tokens.access]);
-  }
-
-  if (tokens.refresh) {
-    entries.push([REFRESH_TOKEN_KEY, tokens.refresh]);
-  }
-
-  if (entries.length > 0) {
-    await AsyncStorage.multiSet(entries);
-  }
-}
-
-export async function clearAuthTokens() {
-  await AsyncStorage.multiRemove([ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY]);
+export async function clearAuthTokens(): Promise<void> {
+  await AsyncStorage.removeItem(IS_LOGGED_IN_KEY);
 }
 
 export function registerUnauthorizedHandler(handler: UnauthorizedHandler) {
@@ -50,4 +31,20 @@ export function registerUnauthorizedHandler(handler: UnauthorizedHandler) {
 
 export async function notifyUnauthorized() {
   await unauthorizedHandler?.();
+}
+
+export async function getAccessToken(): Promise<string | null> {
+  const loggedIn = await isLoggedIn();
+  return loggedIn ? "local_session" : null;
+}
+
+export async function getRefreshToken(): Promise<string | null> {
+  return null;
+}
+
+export async function saveAuthTokens(_tokens: {
+  access?: string | null;
+  refresh?: string | null;
+}): Promise<void> {
+  await setLoggedIn(true);
 }

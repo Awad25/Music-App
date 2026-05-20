@@ -4,12 +4,6 @@ import { validateEmail, validatePassword } from "../../utils/validation";
 import { AuthService } from "../api/authService";
 import { showAppBanner } from "../../components/OfflineBanner";
 
-/**
- * Junior Developer Logic Tips:
- * I used 'useCallback' here so handleSignUp doesn't rebuild 
- * on every keystroke. It saves memory and makes the UI smoother! ✨
- */
-
 export function useSignUpScreenLogic() {
   const navigation = useNavigation<any>();
   const [name, setName] = useState("");
@@ -48,12 +42,7 @@ export function useSignUpScreenLogic() {
       showAppBanner("Account created! Please log in.", "success");
       navigation.navigate("Login");
     } catch (error: any) {
-      const errorMessage =
-        error.response?.data?.detail ||
-        Object.values(error.response?.data || {})
-          .flat()
-          .join(", ") ||
-        "Registration failed. Please try again.";
+      const errorMessage = error.message || "Registration failed. Please try again.";
       showAppBanner(errorMessage, "error");
     } finally {
       setLoading(false);

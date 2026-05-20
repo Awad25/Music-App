@@ -297,7 +297,7 @@ export default function NowPlayingScreen() {
           </TouchableOpacity>
           <Text style={[styles.headerTitle, { color: textColor }]}>Playing Now</Text>
           
-          <View style={{ flexDirection: 'row' }}>
+          <View style={{ flexDirection: 'row', zIndex: 1 }}>
             <TouchableOpacity 
               style={styles.headerButton}
               onPress={() => setIsSleepTimerVisible(true)}
@@ -515,6 +515,7 @@ const styles = StyleSheet.create({
     height: 44,
     justifyContent: 'center',
     alignItems: 'center',
+    zIndex: 1,
   },
   headerTitle: {
     fontSize: 18,
@@ -523,6 +524,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     textAlign: 'center',
+    zIndex: 0,
   },
   lyricsContainer: {
     flex: 1,

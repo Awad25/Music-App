@@ -1,5 +1,4 @@
-import { axiosClient } from "./axiosClient";
-import { User } from "../../types";
+import { LocalStorageService, LocalUserProfile } from "../local/localStorageService";
 
 export interface LoginCredentials {
   email: string;
@@ -20,22 +19,50 @@ export interface AuthTokens {
 
 export const AuthService = {
   login: async (credentials: LoginCredentials) => {
-    const response = await axiosClient.post("auth/login/", credentials);
-    return response.data as AuthTokens;
+    const { email, password } = credentials;
+    
+    if (!email || !password) {
+      throw new Error("Email and password are required");
+    }
+
+    const profile: LocalUserProfile = {
+      id: `user_${Date.now()}`,
+      name: email.split("@")[0],
+      email,
+      createdAt: Date.now(),
+    };
+
+    await LocalStorageService.userProfile.save(profile);
+    return profile;
   },
 
   register: async (userData: RegisterPayload) => {
-    const response = await axiosClient.post("auth/register/", userData);
-    return response.data;
+    const { email, name } = userData;
+    
+    if (!email || !userData.password) {
+      throw new Error("Email and password are required");
+    }
+
+    const profile: LocalUserProfile = {
+      id: `user_${Date.now()}`,
+      name: name || email.split("@")[0],
+      email,
+      createdAt: Date.now(),
+    };
+
+    await LocalStorageService.userProfile.save(profile);
+    return profile;
   },
 
   me: async () => {
-    const response = await axiosClient.get("auth/me/");
-    return response.data as User;
+    const profile = await LocalStorageService.userProfile.fetch();
+    if (!profile) {
+      throw new Error("No user profile found");
+    }
+    return profile;
   },
 
-  refreshToken: async (refresh: string) => {
-    const response = await axiosClient.post("auth/refresh/", { refresh });
-    return response.data as Partial<AuthTokens> & { access: string };
+  logout: async () => {
+    await LocalStorageService.userProfile.clear();
   },
 };

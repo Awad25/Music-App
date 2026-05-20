@@ -1,11 +1,17 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { AuthService } from "../../../services/api/authService";
-import { User } from "../../../types";
-import { clearAuthTokens } from "../../../services/auth/session";
+import { clearAuthTokens, setLoggedIn, isLoggedIn } from "../../../services/auth/session";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+export interface LocalUser {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: number;
+}
+
 export const fetchProfile = createAsyncThunk<
-  User,
+  LocalUser,
   void,
   { rejectValue: string }
 >(
@@ -15,9 +21,7 @@ export const fetchProfile = createAsyncThunk<
       const userData = await AuthService.me();
       return userData;
     } catch (error: any) {
-      return rejectWithValue(
-        error.response?.data?.detail || "Failed to fetch profile",
-      );
+      return rejectWithValue(error.message || "Failed to fetch profile");
     }
   },
 );
@@ -28,19 +32,21 @@ export const logoutAction = createAsyncThunk<
   { rejectValue: string }
 >("auth/logout", async (_, { rejectWithValue }) => {
   try {
+    await AuthService.logout();
     await clearAuthTokens();
-  } catch (error) {
-    return rejectWithValue("Failed to clear the session");
+    await setLoggedIn(false);
+  } catch (error: any) {
+    return rejectWithValue(error.message || "Failed to logout");
   }
 });
 
 interface AuthState {
-  currentUser: User | null;
+  currentUser: LocalUser | null;
   loading: boolean;
   failed: string | null;
   isLoggedIn: boolean;
   isGuestMode: boolean;
-  isFirstLaunch: boolean | null; // null means checking
+  isFirstLaunch: boolean | null;
 }
 
 const initialState: AuthState = {
@@ -70,7 +76,9 @@ const authSlice = createSlice({
       state.isGuestMode = false;
       state.currentUser = null;
       state.loading = false;
-      AsyncStorage.removeItem('current_user').catch(e => console.warn('Failed to clear persisted user:', e));
+      AsyncStorage.removeItem("current_user").catch((e) =>
+        console.warn("Failed to clear persisted user:", e),
+      );
     },
     setGuestMode: (state, action: PayloadAction<boolean>) => {
       state.isGuestMode = action.payload;
@@ -78,7 +86,7 @@ const authSlice = createSlice({
     setFirstLaunch: (state, action: PayloadAction<boolean>) => {
       state.isFirstLaunch = action.payload;
     },
-    hydrateUser: (state, action: PayloadAction<User>) => {
+    hydrateUser: (state, action: PayloadAction<LocalUser>) => {
       state.currentUser = action.payload;
       state.isLoggedIn = true;
       state.isGuestMode = false;
@@ -93,7 +101,9 @@ const authSlice = createSlice({
         state.loading = false;
         state.isLoggedIn = true;
         state.currentUser = action.payload;
-        AsyncStorage.setItem('current_user', JSON.stringify(action.payload)).catch(e => console.warn('Failed to persist user:', e));
+        AsyncStorage.setItem("current_user", JSON.stringify(action.payload)).catch(
+          (e) => console.warn("Failed to persist user:", e),
+        );
       })
       .addCase(fetchProfile.rejected, (state, action) => {
         state.loading = false;
@@ -107,7 +117,9 @@ const authSlice = createSlice({
         state.isGuestMode = false;
         state.currentUser = null;
         state.loading = false;
-        AsyncStorage.removeItem('current_user').catch(e => console.warn('Failed to clear persisted user:', e));
+        AsyncStorage.removeItem("current_user").catch((e) =>
+          console.warn("Failed to clear persisted user:", e),
+        );
       })
       .addCase(logoutAction.rejected, (state, action) => {
         state.loading = false;

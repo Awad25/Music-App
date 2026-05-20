@@ -9,7 +9,6 @@ import { Track } from "../../types";
 import { Platform, NativeModules } from "react-native";
 const { TrackPlayerModule } = NativeModules;
 import { DownloadService } from "../api/downloadService";
-import { getAccessToken } from "../auth/session";
 import { LocalMusicService } from "../local/localMusicService";
 import { LocalTrack } from "../../types";
 import { LibraryService } from "../api/libraryService";
@@ -197,13 +196,11 @@ class AudioPlayerService {
     try {
       this.lastProgressDispatch = 0;
       
-      const token = await getAccessToken();
       const isLocalFile =
         (track.uri ?? "").startsWith("file://") ||
         (track.previewUrl ?? "").startsWith("file://");
       
-      const headers: Record<string, string> =
-        !isLocalFile && token ? { Authorization: `Bearer ${token}` } : {};
+      const headers: Record<string, string> = {};
 
       let sourceUri = track.previewUrl || track.uri;
 
@@ -270,7 +267,7 @@ class AudioPlayerService {
       await TrackPlayer.play();
       
       if (sourceUri && !sourceUri.startsWith('file://')) {
-        LibraryService.logPlay(track.id).catch(e => console.warn("Failed to log play:", e));
+        LibraryService.logPlay(track).catch(e => console.warn("Failed to log play:", e));
       }
 
       this.prefetchNextTracks();

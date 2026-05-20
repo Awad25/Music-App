@@ -132,7 +132,7 @@ export const EqualizerModal: React.FC<EqualizerModalProps> = ({ visible, onClose
             { 
               backgroundColor: isDark ? '#151718' : '#FFFFFF',
               paddingBottom: Math.max(insets.bottom, 24),
-              height: Dimensions.get('window').height * 0.85
+              maxHeight: Dimensions.get('window').height * 0.85
             }
           ]}
         >
@@ -220,32 +220,34 @@ export const EqualizerModal: React.FC<EqualizerModalProps> = ({ visible, onClose
 
           {/* Presets */}
           <Text style={[styles.sectionLabel, { color: textColor }]}>Presets</Text>
-          <ScrollView 
-            horizontal 
-            showsHorizontalScrollIndicator={false} 
-            contentContainerStyle={styles.presetsList}
-          >
-            {presets.map((name, i) => (
-              <TouchableOpacity
-                key={i}
-                onPress={() => handlePresetSelect(i, name)}
-                style={[
-                  styles.presetChip,
-                  { 
-                    backgroundColor: currentPreset === name ? accentColor : (isDark ? '#2D3748' : '#F7FAFC'),
-                    borderColor: currentPreset === name ? accentColor : (isDark ? '#4A5568' : '#E2E8F0')
-                  }
-                ]}
-              >
-                <Text style={[
-                  styles.presetText, 
-                  { color: currentPreset === name ? '#FFF' : (isDark ? '#A0AEC0' : '#4A5568') }
-                ]}>
-                  {name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+          <View style={styles.presetsContainer}>
+            <ScrollView 
+              horizontal 
+              showsHorizontalScrollIndicator={false} 
+              contentContainerStyle={styles.presetsList}
+            >
+              {presets.map((name, i) => (
+                <TouchableOpacity
+                  key={i}
+                  onPress={() => handlePresetSelect(i, name)}
+                  style={[
+                    styles.presetChip,
+                    { 
+                      backgroundColor: currentPreset === name ? accentColor : (isDark ? '#2D3748' : '#F7FAFC'),
+                      borderColor: currentPreset === name ? accentColor : (isDark ? '#4A5568' : '#E2E8F0')
+                    }
+                  ]}
+                >
+                  <Text style={[
+                    styles.presetText, 
+                    { color: currentPreset === name ? '#FFF' : (isDark ? '#A0AEC0' : '#4A5568') }
+                  ]}>
+                    {name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
 
           <TouchableOpacity style={[styles.closeBtn, { backgroundColor: isDark ? '#2D3748' : '#F7FAFC' }]} onPress={onClose}>
             <Text style={[styles.closeBtnText, { color: textColor }]}>Close</Text>
@@ -351,8 +353,11 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 16,
   },
+  presetsContainer: {
+    height: 48,
+  },
   presetsList: {
-    paddingBottom: 20,
+    alignItems: 'center',
   },
   presetChip: {
     paddingHorizontal: 16,
