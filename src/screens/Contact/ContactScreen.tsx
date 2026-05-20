@@ -42,7 +42,7 @@ export default function ContactScreen() {
   const insets = useSafeAreaInsets();
 
   const handleEmail = () => {
-    Linking.openURL('mailto:karima.mahmoud.dev@gmail.com');
+    Linking.openURL('mailto:xdev.eslam@gmail.com');
   };
 
   const handleGithub = (url: string) => {

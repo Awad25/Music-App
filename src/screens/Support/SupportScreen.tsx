@@ -58,7 +58,7 @@ export default function SupportScreen() {
   const accentColor = useAccentColor();
 
   const handleContactSupport = () => {
-    Linking.openURL('mailto:support@musicplayer.com');
+    Linking.openURL('mailto:xdev.eslam@gmail.com');
   };
 
   const handleCommunity = () => {
