@@ -27,6 +27,9 @@ class AudioPlayerService {
   private setupPromise: Promise<void> | null = null;
   private currentLoadingTrackId: string | null = null;
   private lastProgressDispatch = 0;
+  private equalizerPreviewInFlight = new Set<number>();
+  private equalizerPreviewPending = new Map<number, number>();
+  private equalizerPresetRequestId = 0;
 
   // Injected Redux dependencies to avoid cycles
   private dispatch: any = null;
@@ -418,11 +421,51 @@ class AudioPlayerService {
   public async setEqualizerBandLevel(band: number, level: number): Promise<void> {
     if (Platform.OS !== 'android') return;
     try {
+      this.equalizerPreviewPending.delete(band);
       await TrackPlayerModule.setEqualizerBandLevel(band, level);
       const currentLevels = [...(this.getState?.().player.equalizerSettings.bandLevels || [0,0,0,0,0])];
       currentLevels[band] = level;
       this.dispatch?.(this.actions?.setEqualizerSettings?.({ bandLevels: currentLevels, currentPreset: null }));
     } catch (e) {}
+  }
+
+  public previewEqualizerBandLevel(band: number, level: number): void {
+    if (Platform.OS !== 'android') return;
+
+    const roundedLevel = Math.round(level);
+    if (this.equalizerPreviewInFlight.has(band)) {
+      this.equalizerPreviewPending.set(band, roundedLevel);
+      return;
+    }
+
+    this.sendEqualizerPreview(band, roundedLevel);
+  }
+
+  public cancelEqualizerBandPreview(band?: number): void {
+    if (band === undefined) {
+      this.equalizerPreviewPending.clear();
+      return;
+    }
+
+    this.equalizerPreviewPending.delete(band);
+  }
+
+  private sendEqualizerPreview(band: number, level: number): void {
+    this.equalizerPreviewInFlight.add(band);
+
+    TrackPlayerModule.setEqualizerBandLevel(band, level)
+      .catch(() => {})
+      .finally(() => {
+        this.equalizerPreviewInFlight.delete(band);
+
+        const pendingLevel = this.equalizerPreviewPending.get(band);
+        if (pendingLevel === undefined) return;
+
+        this.equalizerPreviewPending.delete(band);
+        if (pendingLevel !== level) {
+          this.sendEqualizerPreview(band, pendingLevel);
+        }
+      });
   }
 
   public async getEqualizerPresets(): Promise<string[]> {
@@ -436,12 +479,30 @@ class AudioPlayerService {
 
   public async applyEqualizerPreset(index: number, name: string): Promise<void> {
     if (Platform.OS !== 'android') return;
+    const requestId = ++this.equalizerPresetRequestId;
+
     try {
-      await TrackPlayerModule.applyEqualizerPreset(index);
+      this.cancelEqualizerBandPreview();
+      this.dispatch?.(this.actions?.setEqualizerSettings?.({ enabled: true, currentPreset: name }));
       
-      // Fetch new levels after preset change
+      const isAlreadyEnabled = this.getState?.().player?.equalizerSettings?.enabled;
+      if (!isAlreadyEnabled) {
+        await TrackPlayerModule.setEqualizerEnabled(true);
+      }
+      
+      await TrackPlayerModule.applyEqualizerPreset(index);
+
+      this.refreshEqualizerBandsAfterPreset(name, requestId);
+    } catch (e) {}
+  }
+
+  private async refreshEqualizerBandsAfterPreset(name: string, requestId: number): Promise<void> {
+    try {
       const data = await this.getEqualizerBands();
+      if (requestId !== this.equalizerPresetRequestId) return;
+
       this.dispatch?.(this.actions?.setEqualizerSettings?.({ 
+        enabled: true,
         currentPreset: name,
         bandLevels: data.levels 
       }));
@@ -451,6 +512,8 @@ class AudioPlayerService {
   public async restoreEqualizerSettings(settings: { enabled: boolean, bandLevels: number[], currentPreset: string | null }): Promise<void> {
     if (Platform.OS !== 'android') return;
     try {
+      // Ensure the native player is fully initialized before touching the EQ
+      await this.setupPlayer();
       // 1. Enable/Disable
       await TrackPlayerModule.setEqualizerEnabled(settings.enabled);
       

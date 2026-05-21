@@ -5,6 +5,7 @@ const LIKED_SONGS_KEY = "@liked_songs";
 const PLAYLISTS_KEY = "@playlists";
 const HISTORY_KEY = "@play_history";
 const USER_PROFILE_KEY = "@user_profile";
+const RECENT_SEARCHES_KEY = "@recent_searches";
 
 export interface LocalUserProfile {
   id: string;
@@ -207,6 +208,47 @@ export const LocalStorageService = {
         await AsyncStorage.removeItem(USER_PROFILE_KEY);
       } catch (e) {
         console.warn("Failed to clear user profile:", e);
+      }
+    },
+  },
+
+  recentSearches: {
+    fetch: async (): Promise<Track[]> => {
+      try {
+        const stored = await AsyncStorage.getItem(RECENT_SEARCHES_KEY);
+        return stored ? JSON.parse(stored) : [];
+      } catch (e) {
+        console.warn("Failed to fetch recent searches:", e);
+        return [];
+      }
+    },
+
+    save: async (searches: Track[]): Promise<void> => {
+      try {
+        await AsyncStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(searches));
+      } catch (e) {
+        console.warn("Failed to save recent searches:", e);
+      }
+    },
+
+    add: async (track: Track): Promise<Track[]> => {
+      try {
+        const searches = await LocalStorageService.recentSearches.fetch();
+        const filtered = searches.filter((t) => t.id !== track.id);
+        const updated = [track, ...filtered].slice(0, 5);
+        await LocalStorageService.recentSearches.save(updated);
+        return updated;
+      } catch (e) {
+        console.warn("Failed to add recent search:", e);
+        return [];
+      }
+    },
+
+    clear: async (): Promise<void> => {
+      try {
+        await AsyncStorage.removeItem(RECENT_SEARCHES_KEY);
+      } catch (e) {
+        console.warn("Failed to clear recent searches:", e);
       }
     },
   },

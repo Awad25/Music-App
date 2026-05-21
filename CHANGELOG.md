@@ -1,3 +1,19 @@
+## [3.0.0] — 2026-05-20
+
+### Added & Optimized
+- **Local Auth System**: Introduced `LocalUser` type for offline-first authentication, decoupled from the remote API.
+- **Logout API**: Added server-side logout call before clearing local tokens for clean session teardown.
+- **Login Guard**: Added `useRef`-based double-tap protection to prevent duplicate login requests from rapid taps.
+
+### Improved & Fixed
+- **Equalizer UI**: Fixed preset chips stretching to fill the full modal height — presets now render as compact horizontal chips.
+- **NowPlaying Back Button**: Fixed the back button and header buttons being untappable due to the absolutely-positioned title text blocking touch events (added proper `zIndex` layering).
+- **Login Flow Cleanup**: Removed redundant `navigate("Drawer")` call after login — the conditional navigator already handles the transition when `isLoggedIn` flips.
+- **Dead Code Removal**: Removed unused `loginSuccess` reducer that was never dispatched anywhere.
+- **Contact Email**: Updated support and contact email to `xdev.eslam@gmail.com`.
+
+---
+
 ## [2.7.0] — 2026-05-14
 
 ### Added & Optimized

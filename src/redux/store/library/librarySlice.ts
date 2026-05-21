@@ -3,6 +3,7 @@ import { PlaylistSummary, Track } from "../../../types";
 import { LibraryService } from "../../../services/api/libraryService";
 import { getRecommendedSongs, searchSongs } from "../../../services/api/api";
 import { DownloadService } from "../../../services/api/downloadService";
+import { LocalStorageService } from "../../../services/local/localStorageService";
 import { RootState } from "../store";
 import { showBanner } from "../ui/uiSlice";
 
@@ -222,13 +223,18 @@ const librarySlice = createSlice({
   name: "library",
   initialState,
   reducers: {
+    hydrateRecentSearches: (state, action: PayloadAction<Track[]>) => {
+      state.recentSearches = action.payload;
+    },
     addToRecentSearches: (state, action: PayloadAction<Track>) => {
       const track = action.payload;
       const filtered = state.recentSearches.filter((t) => t.id !== track.id);
       state.recentSearches = [track, ...filtered].slice(0, 5);
+      LocalStorageService.recentSearches.save(state.recentSearches);
     },
     clearRecentSearches: (state) => {
       state.recentSearches = [];
+      LocalStorageService.recentSearches.clear();
     },
   },
   extraReducers: (builder) => {
@@ -306,7 +312,7 @@ const librarySlice = createSlice({
   },
 });
 
-export const { addToRecentSearches, clearRecentSearches } = librarySlice.actions;
+export const { addToRecentSearches, clearRecentSearches, hydrateRecentSearches } = librarySlice.actions;
 
 export const selectLikedSongsLoading = (state: { library: LibraryState }) =>
   state.library.loadingStates.likedSongs === "loading";

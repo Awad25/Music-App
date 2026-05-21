@@ -16,3 +16,4 @@ tmp/
 
 # Keep native folders and documentation tracked
 # (Removed android/, ios/, CHANGELOG.md, AGENTS.md, etc. from ignore list)
+CHANGELOG.md

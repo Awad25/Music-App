@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useMemo, useCallback } from 'react';
 import { View, StyleSheet, FlatList, Platform, useWindowDimensions } from "react-native";
 import Animated, { 
   useAnimatedStyle, 
@@ -41,6 +41,8 @@ const CarouselItem = ({
   itemWidth: number;
   coverSize: number;
 }) => {
+  const accentColor = useAccentColor();
+
   const scrollAnimatedStyle = useAnimatedStyle(() => {
     const inputRange = [
       (index - 1) * itemWidth,
@@ -96,6 +98,7 @@ const CarouselItem = ({
             { width: coverSize, height: coverSize, borderRadius: coverSize }
           ]}
           blurRadius={Platform.OS === 'ios' ? 60 : 20}
+          contentFit="cover"
         />
       </View>
 
@@ -116,7 +119,7 @@ const CarouselItem = ({
           />
           {!track.image && (
             <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center' }]}>
-              <Ionicons name="musical-notes" size={itemWidth * 0.3} color={useAccentColor() + "40"} />
+              <Ionicons name="musical-notes" size={itemWidth * 0.3} color={accentColor + "40"} />
             </View>
           )}
         </Animated.View>
@@ -140,6 +143,20 @@ export const AlbumArtCarousel = React.memo(({
   const coverSize = itemWidth;
   const scrollX = useSharedValue(0);
   const flatListRef = useRef<FlatList>(null);
+  const carouselQueue = useMemo(() => {
+    if (queue.length === 0) {
+      return [currentTrack];
+    }
+
+    if (currentIndex >= 0) {
+      return queue;
+    }
+
+    return [currentTrack, ...queue.filter((track) => track.id !== currentTrack.id)];
+  }, [currentIndex, currentTrack, queue]);
+  const activeIndex = currentIndex >= 0 ? currentIndex : 0;
+  const isUserScrolling = useRef(false);
+  const isMountedRef = useRef(false);
 
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -147,36 +164,55 @@ export const AlbumArtCarousel = React.memo(({
     },
   });
 
+  const getItemLayout = useCallback((_: any, index: number) => ({
+    length: itemWidth,
+    offset: itemWidth * index,
+    index,
+  }), [itemWidth]);
+
   // Sync list position when currentTrack changes (e.g. from player controls)
   useEffect(() => {
-    if (flatListRef.current && queue.length > 0) {
+    if (flatListRef.current && carouselQueue.length > 0) {
+      const shouldAnimate = isMountedRef.current;
       flatListRef.current.scrollToOffset({
-        offset: currentIndex * itemWidth,
-        animated: true,
+        offset: activeIndex * itemWidth,
+        animated: shouldAnimate,
       });
+      isMountedRef.current = true;
     }
-  }, [currentIndex, itemWidth, queue.length]);
+  }, [activeIndex, carouselQueue.length, itemWidth]);
 
   return (
     <View style={[styles.container, { height: coverSize + 40 }]}>
       <Animated.FlatList
         ref={flatListRef as any}
-        data={queue}
+        data={carouselQueue}
         keyExtractor={(item, index) => `${item.id}-${index}`}
         horizontal
         showsHorizontalScrollIndicator={false}
         snapToInterval={itemWidth}
         decelerationRate="fast"
+        getItemLayout={getItemLayout as any}
+        initialScrollIndex={activeIndex}
         contentContainerStyle={{
           paddingHorizontal: itemSpacing,
           alignItems: 'center',
-        }}
+         }}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
+        onScrollBeginDrag={() => {
+          isUserScrolling.current = true;
+        }}
         onMomentumScrollEnd={(e) => {
+          if (!isUserScrolling.current) return;
+          isUserScrolling.current = false;
+
           const newIndex = Math.round(e.nativeEvent.contentOffset.x / itemWidth);
-          if (newIndex !== currentIndex) {
-            onTrackChange(newIndex);
+          if (newIndex !== activeIndex) {
+            const queueIndex = currentIndex >= 0 ? newIndex : newIndex - 1;
+            if (queueIndex >= 0 && queueIndex < queue.length) {
+              onTrackChange(queueIndex);
+            }
           }
         }}
         renderItem={({ item, index }) => (
@@ -184,8 +220,8 @@ export const AlbumArtCarousel = React.memo(({
             track={item} 
             index={index} 
             scrollX={scrollX} 
-            animatedImageStyle={index === currentIndex ? animatedImageStyle : undefined}
-            glowIntensity={index === currentIndex ? glowIntensity : undefined}
+            animatedImageStyle={index === activeIndex ? animatedImageStyle : undefined}
+            glowIntensity={index === activeIndex ? glowIntensity : undefined}
             itemWidth={itemWidth}
             coverSize={coverSize}
           />

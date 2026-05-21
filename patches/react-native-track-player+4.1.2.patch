@@ -804,6 +804,9 @@ index afa6b0f..49617bb 100644
 +    private fun ensureEqualizer(): Equalizer? {
 +        val exo = getExoPlayer()
 +        val sessionId = exo?.audioSessionId ?: 0
++        if (sessionId <= 0) {
++            return null
++        }
 +        
 +        // If equalizer already exists for this session, return it
 +        if (equalizer != null && currentSessionId == sessionId) {

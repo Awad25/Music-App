@@ -48,16 +48,29 @@ export interface DeezerSearchResponse {
   next?: string;
 }
 
-export const mapDeezerTrackToModel = (track: DeezerTrackRaw): Track => ({
-  id: String(track.id),
-  name: track.title,
-  artist: track.artist.name,
-  album: track.album.title,
-  image: track.album.cover_big || track.album.cover_medium || track.album.cover_small || "",
-  duration: track.duration * 1000,
-  uri: track.preview,
-  previewUrl: track.preview,
-});
+const forceHttps = (url: string | null | undefined): string => {
+  if (!url) return "";
+  return url.replace(/^http:\/\//i, "https://");
+};
+
+export const mapDeezerTrackToModel = (track: DeezerTrackRaw): Track => {
+  const imageUrl =
+    track.album?.cover_big ||
+    track.album?.cover_medium ||
+    track.album?.cover_small ||
+    track.album?.cover ||
+    "";
+  return {
+    id: String(track.id),
+    name: track.title,
+    artist: track.artist?.name || "Unknown Artist",
+    album: track.album?.title || "Unknown Album",
+    image: forceHttps(imageUrl),
+    duration: track.duration * 1000,
+    uri: forceHttps(track.preview),
+    previewUrl: forceHttps(track.preview),
+  };
+};
 
 export const searchSongs = async (query: string, offset: number = 0): Promise<Track[]> => {
   const response = await axiosClient.get("/search", {

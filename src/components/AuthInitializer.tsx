@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetchProfile, setFirstLaunch, hydrateUser } from '../redux/store/auth/authSlice';
+import { hydrateRecentSearches } from '../redux/store/library/librarySlice';
 import { AppDispatch } from '../redux/store/store';
 import { CustomSplash } from './CustomSplash';
 import { useState } from 'react';
@@ -16,6 +17,7 @@ import {
 } from '../redux/store/theme/themeSlice';
 import { Appearance } from 'react-native';
 import { isLoggedIn } from '../services/auth/session';
+import { LocalStorageService } from '../services/local/localStorageService';
 import { loadThemePreferences } from '../services/storage/themePreferences';
 import { loadUIPreferences } from '../services/storage/uiPreferences';
 import { setShowLyrics } from '../redux/store/ui/uiSlice';
@@ -72,6 +74,11 @@ export const AuthInitializer: React.FC<AuthInitializerProps> = ({ children }) =>
           } catch (e) {
             console.warn('Failed to parse saved user:', e);
           }
+        }
+
+        const savedSearches = await LocalStorageService.recentSearches.fetch();
+        if (savedSearches.length > 0 && !isCancelled) {
+          dispatch(hydrateRecentSearches(savedSearches));
         }
 
         const loggedIn = await isLoggedIn();
